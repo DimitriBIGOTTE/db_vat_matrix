@@ -16,7 +16,7 @@
 #dbvat table{font:inherit;width:100%;border-collapse:collapse;background:#fff}
 #dbvat th{text-align:left;font-size:12px;background:#f1f4f7;padding:8px 10px;white-space:nowrap}
 #dbvat td{padding:10px;border-top:1px solid #e3e8ed;vertical-align:top}
-#dbvat .detail{min-width:460px;width:42%}
+#dbvat .detail{min-width:440px;width:34%}
 #dbvat .raw{white-space:pre-line}
 #dbvat .diff{width:auto;margin-top:4px;background:none}
 #dbvat .diff th{background:none;padding:2px 24px 2px 0;font-weight:600;color:#5c6b78}
@@ -58,7 +58,7 @@
     <button type="button" id="dv-bulk-fix" class="main">Corriger</button>
   </div>
   <div class="scroll"><table>
-    <thead><tr><th><input type="checkbox" id="dv-all" aria-label="Tout sélectionner"></th><th>Date</th><th>Transaction</th><th>Client</th><th>Filiale</th><th>Pays de livraison</th><th>Incoterm</th><th>Client exonéré</th><th>Incohérence</th><th>Actions</th></tr></thead>
+    <thead><tr><th><input type="checkbox" id="dv-all" aria-label="Tout sélectionner"></th><th>Date</th><th>Transaction</th><th>Client</th><th>Filiale</th><th>Pays de livraison</th><th>Incoterm</th><th>Client exonéré</th><th>Facture électronique</th><th>Envoi email</th><th>Incohérence</th><th>Actions</th></tr></thead>
     <tbody id="dv-body"></tbody></table>
     <div id="dv-empty" class="empty">Chargement…</div>
   </div>
@@ -91,7 +91,7 @@
     var q = $('q').value.trim().toLowerCase(), t = $('type').value, s = $('sub').value;
     return rows.filter(function (r) {
       return (!t || r.type === t) && (!s || r.subsidiary === s)
-        && (!q || [r.number, r.customer, r.country, r.incoterm, r.detail, r.comment].join(' ').toLowerCase().indexOf(q) >= 0);
+        && (!q || [r.number, r.customer, r.country, r.incoterm, r.einvoice, r.detail, r.comment].join(' ').toLowerCase().indexOf(q) >= 0);
     });
   }
   function selection() { return visible().filter(function (r) { return picked.has(r.id) && !pending[r.id]; }); }
@@ -117,7 +117,8 @@
     return r.country && r.country !== p.code ? r.country + ' (' + p.code + ')' : p.code;
   }
   function yesNo(v) { return v === null ? '' : v ? 'Oui' : 'Non'; }
-  function incoterm(r) { return r.incoterm === '?' ? 'Non lisible' : r.incoterm || 'Non renseigné'; }
+  function shown(v) { return v === null || v === undefined ? '' : v === '?' ? 'Non lisible' : v || 'Non renseigné'; } // vide = sans objet (SO)
+  function optCell(v) { return el('td', shown(v), v && v !== '?' ? '' : 'muted'); }
   function detailCell(r, p) {
     var td = el('td', '', 'detail'), groups = {};
     if (p.diffs.length) {
@@ -147,7 +148,8 @@
       td = el('td'); var a = el('a', (KIND[r.type] || r.type) + ' ' + r.number); a.href = r.url; a.target = '_blank'; a.rel = 'noopener'; td.appendChild(a); tr.appendChild(td);
       tr.appendChild(el('td', r.customer)); var su = el('td', shortSub(r.subsidiary)); su.title = r.subsidiary; tr.appendChild(su);
       var p = parse(r.detail);
-      tr.appendChild(el('td', country(r, p))); tr.appendChild(el('td', incoterm(r), r.incoterm && r.incoterm !== '?' ? '' : 'muted')); tr.appendChild(el('td', yesNo(p.exempt)));
+      tr.appendChild(el('td', country(r, p))); tr.appendChild(optCell(r.incoterm)); tr.appendChild(el('td', yesNo(p.exempt)));
+      tr.appendChild(optCell(r.einvoice)); tr.appendChild(optCell(r.email));
       td = detailCell(r, p);
       if (!open) td.appendChild(el('div', 'Ignorée par ' + r.user + (r.comment ? '\nMotif : ' + r.comment : ''), 'muted raw'));
       if (messages[r.id]) td.appendChild(el('div', messages[r.id], 'msg'));
@@ -192,6 +194,10 @@
     var inv = list.filter(function (r) { return r.type === 'invoice'; }).length;
     var text = 'Les tax codes attendus par la matrice seront appliqués et la TVA recalculée.';
     if (inv) text += '\n\nAttention : ' + plural(inv, 'facture') + ' dans la sélection. Le montant et les écritures comptables changeront. Ne corrigez pas une facture déjà envoyée au client : faites un avoir.';
+    var mailed = list.filter(function (r) { return r.type === 'invoice' && r.email && r.email !== '?' && r.email !== 'Non'; }).length;
+    var einv = list.filter(function (r) { return r.type === 'invoice' && r.einvoice && r.einvoice !== '?' && r.einvoice !== 'Non'; });
+    if (mailed) text += '\n\nEnvoi email : ' + (mailed > 1 ? mailed + ' factures ont une valeur autre que « Non ».' : '1 facture a une valeur autre que « Non ».');
+    if (einv.length) text += '\n\nFacture électronique, statuts présents : ' + Array.from(new Set(einv.map(function (r) { return r.einvoice; }))).join(', ') + '.';
     dialog('Corriger ' + plural(list.length, 'transaction') + ' ?', text, 'Corriger').then(function (a) { if (a) run(list, 'correct'); });
   }
   function askIgnore(list) {
@@ -249,14 +255,14 @@
   }
   function exportXlsx() {
     var ignored = state === 'IGNOREE';
-    var cols = [['Date', 12], ['Type', 10], ['N°', 16], ['Client', 48], ['Filiale', 28], ['Pays de livraison', 24], ['Incoterm', 18], ['Client exonéré', 14], ['Ligne', 9], ['Tax code présent', 34], ['Tax code attendu', 28], ['Règle', 8], ['Statut', 20], ['Remarque', 60], ['ID interne', 12]];
+    var cols = [['Date', 12], ['Type', 10], ['N°', 16], ['Client', 48], ['Filiale', 28], ['Pays de livraison', 24], ['Incoterm', 18], ['Client exonéré', 14], ['Facture électronique', 24], ['Envoi email', 14], ['Ligne', 9], ['Tax code présent', 34], ['Tax code attendu', 28], ['Règle', 8], ['Statut', 20], ['Remarque', 60], ['ID interne', 12]];
     if (ignored) cols.push(['Ignorée par', 34], ['Motif', 40]);
     var data = [];
     visible().forEach(function (r) {
       var p = parse(r.detail);
       var date = r.isoDate ? { d: Date.parse(r.isoDate + 'T00:00:00Z') / 864e5 + 25569 } : r.date;
       function add(line, have, want, rule, remark) {
-        var row = [date, KIND[r.type] || r.type, r.number, r.customer, shortSub(r.subsidiary), country(r, p), incoterm(r), yesNo(p.exempt), line, have, want, rule ? Number(rule) : '', r.status, remark, Number(r.id)];
+        var row = [date, KIND[r.type] || r.type, r.number, r.customer, shortSub(r.subsidiary), country(r, p), shown(r.incoterm), yesNo(p.exempt), shown(r.einvoice), shown(r.email), line, have, want, rule ? Number(rule) : '', r.status, remark, Number(r.id)];
         if (ignored) row.push(r.user, r.comment);
         data.push(row);
       }
