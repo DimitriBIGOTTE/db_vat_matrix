@@ -1,0 +1,55 @@
+<usereventscript scriptid="customscript_db_vat_matrix_ue">
+    <description>Tax code automatique sur les SO et contrôle des SO / factures</description>
+    <isinactive>F</isinactive>
+    <name>DB|UE|VAT Matrix</name>
+    <notifyowner>T</notifyowner>
+    <scriptfile>[/SuiteScripts/db_vat_matrix/db_vat_matrix_ue.js]</scriptfile>
+    <scriptcustomfields>
+        <scriptcustomfield scriptid="custscript_db_vat_autofix">
+            <accesslevel>2</accesslevel>
+            <applyformatting>F</applyformatting>
+            <displaytype>NORMAL</displaytype>
+            <fieldtype>CHECKBOX</fieldtype>
+            <ismandatory>F</ismandatory>
+            <label>Corriger les SO automatiquement</label>
+            <searchlevel>2</searchlevel>
+            <storevalue>T</storevalue>
+            <defaultchecked>T</defaultchecked>
+        </scriptcustomfield>
+        <scriptcustomfield scriptid="custscript_db_vat_block_invoice">
+            <accesslevel>2</accesslevel>
+            <applyformatting>F</applyformatting>
+            <displaytype>NORMAL</displaytype>
+            <fieldtype>CHECKBOX</fieldtype>
+            <ismandatory>F</ismandatory>
+            <label>Bloquer les factures en anomalie</label>
+            <searchlevel>2</searchlevel>
+            <storevalue>T</storevalue>
+            <defaultchecked>F</defaultchecked>
+        </scriptcustomfield>
+    </scriptcustomfields>
+    <scriptdeployments>
+        <scriptdeployment scriptid="customdeploy_db_vat_matrix_so">
+            <allroles>T</allroles>
+            <executioncontext>ACTION|CSVIMPORT|CUSTOMMASSUPDATE|MAPREDUCE|OTHER|RECORDACTION|RESTLET|RESTWEBSERVICES|SCHEDULED|SUITELET|USERINTERFACE|WEBAPPLICATION|WEBSERVICES|WEBSTORE|WORKFLOW</executioncontext>
+            <isdeployed>T</isdeployed>
+            <loglevel>AUDIT</loglevel>
+            <recordtype>SALESORDER</recordtype>
+            <runasrole>ADMINISTRATOR</runasrole>
+            <status>TESTING</status>
+            <custscript_db_vat_autofix>T</custscript_db_vat_autofix>
+            <custscript_db_vat_block_invoice>F</custscript_db_vat_block_invoice>
+        </scriptdeployment>
+        <scriptdeployment scriptid="customdeploy_db_vat_matrix_inv">
+            <allroles>T</allroles>
+            <executioncontext>ACTION|CSVIMPORT|CUSTOMMASSUPDATE|MAPREDUCE|OTHER|RECORDACTION|RESTLET|RESTWEBSERVICES|SCHEDULED|SUITELET|USERINTERFACE|WEBAPPLICATION|WEBSERVICES|WEBSTORE|WORKFLOW</executioncontext>
+            <isdeployed>T</isdeployed>
+            <loglevel>AUDIT</loglevel>
+            <recordtype>INVOICE</recordtype>
+            <runasrole>ADMINISTRATOR</runasrole>
+            <status>TESTING</status>
+            <custscript_db_vat_autofix>T</custscript_db_vat_autofix>
+            <custscript_db_vat_block_invoice>F</custscript_db_vat_block_invoice>
+        </scriptdeployment>
+    </scriptdeployments>
+</usereventscript>

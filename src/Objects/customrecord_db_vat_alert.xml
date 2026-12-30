@@ -1,0 +1,103 @@
+<customrecordtype scriptid="customrecord_db_vat_alert">
+    <accesstype>CUSTRECORDENTRYPERM</accesstype>
+    <allowattachments>F</allowattachments>
+    <allowquickadd>F</allowquickadd>
+    <allowuiaccess>T</allowuiaccess>
+    <description>Une ligne par transaction en écart avec la VAT Matrix. Géré par script.</description>
+    <enablesystemnotes>T</enablesystemnotes>
+    <includeinsearchmenu>F</includeinsearchmenu>
+    <includename>F</includename>
+    <isinactive>F</isinactive>
+    <recordname>DB VAT Matrix Alerte</recordname>
+    <showid>T</showid>
+    <customrecordcustomfields>
+        <customrecordcustomfield scriptid="custrecord_db_vat_alert_tran">
+            <accesslevel>2</accesslevel>
+            <applyformatting>F</applyformatting>
+            <displaytype>NORMAL</displaytype>
+            <fieldtype>INTEGER</fieldtype>
+            <ismandatory>F</ismandatory>
+            <label>ID transaction</label>
+            <searchlevel>2</searchlevel>
+            <showinlist>T</showinlist>
+            <storevalue>T</storevalue>
+        </customrecordcustomfield>
+        <customrecordcustomfield scriptid="custrecord_db_vat_alert_type">
+            <accesslevel>2</accesslevel>
+            <applyformatting>F</applyformatting>
+            <displaytype>NORMAL</displaytype>
+            <fieldtype>TEXT</fieldtype>
+            <ismandatory>F</ismandatory>
+            <label>Type</label>
+            <searchlevel>2</searchlevel>
+            <showinlist>T</showinlist>
+            <storevalue>T</storevalue>
+        </customrecordcustomfield>
+        <customrecordcustomfield scriptid="custrecord_db_vat_alert_state">
+            <accesslevel>2</accesslevel>
+            <applyformatting>F</applyformatting>
+            <displaytype>NORMAL</displaytype>
+            <fieldtype>TEXT</fieldtype>
+            <ismandatory>F</ismandatory>
+            <label>Etat</label>
+            <searchlevel>2</searchlevel>
+            <showinlist>T</showinlist>
+            <storevalue>T</storevalue>
+        </customrecordcustomfield>
+        <customrecordcustomfield scriptid="custrecord_db_vat_alert_status">
+            <accesslevel>2</accesslevel>
+            <applyformatting>F</applyformatting>
+            <displaytype>NORMAL</displaytype>
+            <fieldtype>TEXT</fieldtype>
+            <ismandatory>F</ismandatory>
+            <label>Statut</label>
+            <searchlevel>2</searchlevel>
+            <showinlist>T</showinlist>
+            <storevalue>T</storevalue>
+        </customrecordcustomfield>
+        <customrecordcustomfield scriptid="custrecord_db_vat_alert_detail">
+            <accesslevel>2</accesslevel>
+            <applyformatting>F</applyformatting>
+            <displaytype>NORMAL</displaytype>
+            <fieldtype>CLOBTEXT</fieldtype>
+            <ismandatory>F</ismandatory>
+            <label>Détail</label>
+            <searchlevel>2</searchlevel>
+            <showinlist>T</showinlist>
+            <storevalue>T</storevalue>
+        </customrecordcustomfield>
+        <customrecordcustomfield scriptid="custrecord_db_vat_alert_sig">
+            <accesslevel>2</accesslevel>
+            <applyformatting>F</applyformatting>
+            <displaytype>NORMAL</displaytype>
+            <fieldtype>CLOBTEXT</fieldtype>
+            <ismandatory>F</ismandatory>
+            <label>Empreinte</label>
+            <searchlevel>2</searchlevel>
+            <showinlist>T</showinlist>
+            <storevalue>T</storevalue>
+        </customrecordcustomfield>
+        <customrecordcustomfield scriptid="custrecord_db_vat_alert_comment">
+            <accesslevel>2</accesslevel>
+            <applyformatting>F</applyformatting>
+            <displaytype>NORMAL</displaytype>
+            <fieldtype>CLOBTEXT</fieldtype>
+            <ismandatory>F</ismandatory>
+            <label>Motif</label>
+            <searchlevel>2</searchlevel>
+            <showinlist>T</showinlist>
+            <storevalue>T</storevalue>
+        </customrecordcustomfield>
+        <customrecordcustomfield scriptid="custrecord_db_vat_alert_user">
+            <accesslevel>2</accesslevel>
+            <applyformatting>F</applyformatting>
+            <displaytype>NORMAL</displaytype>
+            <fieldtype>TEXT</fieldtype>
+            <ismandatory>F</ismandatory>
+            <label>Ignorée par</label>
+            <searchlevel>2</searchlevel>
+            <showinlist>T</showinlist>
+            <storevalue>T</storevalue>
+        </customrecordcustomfield>
+    </customrecordcustomfields>
+</customrecordtype>

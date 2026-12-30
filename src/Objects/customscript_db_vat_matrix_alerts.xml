@@ -1,0 +1,32 @@
+<suitelet scriptid="customscript_db_vat_matrix_alerts">
+    <description>Page des incohérences TVA : corriger ou ignorer</description>
+    <isinactive>F</isinactive>
+    <name>DB|SL|VAT Matrix Alertes</name>
+    <notifyowner>T</notifyowner>
+    <scriptfile>[/SuiteScripts/db_vat_matrix/db_vat_alerts_sl.js]</scriptfile>
+    <scriptcustomfields>
+        <scriptcustomfield scriptid="custscript_db_vat_fix_invoices">
+            <accesslevel>2</accesslevel>
+            <applyformatting>F</applyformatting>
+            <displaytype>NORMAL</displaytype>
+            <fieldtype>CHECKBOX</fieldtype>
+            <ismandatory>F</ismandatory>
+            <label>Autoriser la correction des factures</label>
+            <searchlevel>2</searchlevel>
+            <storevalue>T</storevalue>
+            <defaultchecked>T</defaultchecked>
+        </scriptcustomfield>
+    </scriptcustomfields>
+    <scriptdeployments>
+        <scriptdeployment scriptid="customdeploy_db_vat_matrix_alerts">
+            <audslctrole>ADMINISTRATOR</audslctrole>
+            <isdeployed>T</isdeployed>
+            <isonline>F</isonline>
+            <loglevel>AUDIT</loglevel>
+            <runasrole>ADMINISTRATOR</runasrole>
+            <status>RELEASED</status>
+            <title>DB|SL|VAT Matrix Alertes</title>
+            <custscript_db_vat_fix_invoices>T</custscript_db_vat_fix_invoices>
+        </scriptdeployment>
+    </scriptdeployments>
+</suitelet>

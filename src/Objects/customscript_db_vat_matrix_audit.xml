@@ -1,0 +1,30 @@
+<mapreducescript scriptid="customscript_db_vat_matrix_audit">
+    <description>Audit des SO et factures couvertes par la matrice : alimente la page des alertes</description>
+    <isinactive>F</isinactive>
+    <name>DB|MR|VAT Matrix Audit</name>
+    <notifyowner>T</notifyowner>
+    <scriptfile>[/SuiteScripts/db_vat_matrix/db_vat_matrix_audit_mr.js]</scriptfile>
+    <scriptcustomfields>
+        <scriptcustomfield scriptid="custscript_db_vat_audit_days">
+            <accesslevel>2</accesslevel>
+            <applyformatting>F</applyformatting>
+            <displaytype>NORMAL</displaytype>
+            <fieldtype>INTEGER</fieldtype>
+            <ismandatory>F</ismandatory>
+            <label>Nombre de jours</label>
+            <searchlevel>2</searchlevel>
+            <storevalue>T</storevalue>
+            <defaultvalue>90</defaultvalue>
+        </scriptcustomfield>
+    </scriptcustomfields>
+    <scriptdeployments>
+        <scriptdeployment scriptid="customdeploy_db_vat_matrix_audit">
+            <isdeployed>T</isdeployed>
+            <loglevel>AUDIT</loglevel>
+            <runasrole>ADMINISTRATOR</runasrole>
+            <status>NOTSCHEDULED</status>
+            <title>DB|MR|VAT Matrix Audit</title>
+            <custscript_db_vat_audit_days>90</custscript_db_vat_audit_days>
+        </scriptdeployment>
+    </scriptdeployments>
+</mapreducescript>

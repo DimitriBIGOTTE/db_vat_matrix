@@ -1,0 +1,334 @@
+<style>
+#dbvat{font:14px/1.45 "Open Sans",Arial,sans-serif;color:#22303c;width:calc(100vw - 48px);min-width:900px;padding:4px 0 40px}
+#dbvat *{box-sizing:border-box}
+#dbvat .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+#dbvat .grow{flex:1}
+#dbvat button{font:inherit;font-weight:600;padding:6px 12px;border:1px solid #9aa7b3;border-radius:4px;background:#fff;color:#22303c;cursor:pointer}
+#dbvat button:hover:not(:disabled){background:#eef2f6}
+#dbvat button:focus-visible,#dbvat input:focus-visible,#dbvat select:focus-visible{outline:2px solid #1f5fbf;outline-offset:1px}
+#dbvat button.main{background:#1f5fbf;border-color:#1f5fbf;color:#fff}
+#dbvat button.main:hover:not(:disabled){background:#184c99}
+#dbvat button:disabled{opacity:.45;cursor:default}
+#dbvat button[aria-pressed=true]{background:#22303c;border-color:#22303c;color:#fff}
+#dbvat input[type=search],#dbvat select{font:inherit;padding:6px 8px;border:1px solid #9aa7b3;border-radius:4px;background:#fff}
+#dbvat input[type=search]{min-width:240px}
+#dbvat .scroll{overflow-x:auto;border:1px solid #d5dce3;border-radius:4px}
+#dbvat table{font:inherit;width:100%;border-collapse:collapse;background:#fff}
+#dbvat th{text-align:left;font-size:12px;background:#f1f4f7;padding:8px 10px;white-space:nowrap}
+#dbvat td{padding:10px;border-top:1px solid #e3e8ed;vertical-align:top}
+#dbvat .detail{min-width:460px;width:42%}
+#dbvat .raw{white-space:pre-line}
+#dbvat .diff{width:auto;margin-top:4px;background:none}
+#dbvat .diff th{background:none;padding:2px 24px 2px 0;font-weight:600;color:#5c6b78}
+#dbvat .diff td{border:0;padding:2px 24px 2px 0}
+#dbvat .diff .want{font-weight:600}
+#dbvat .state{font-weight:600;color:#1f5fbf;white-space:nowrap}
+#dbvat tr.wait{background:#f4f8fd}
+#dbvat .acts{white-space:nowrap}
+#dbvat .acts button+button{margin-left:6px}
+#dbvat .muted{color:#5c6b78;font-size:12px}
+#dbvat .msg{white-space:pre-line;margin-top:6px;font-weight:600;color:#a3260f}
+#dbvat .note{padding:10px 12px;border-radius:4px;background:#fff5dc;margin:10px 0;white-space:pre-line}
+#dbvat .note.ok{background:#e6f4ea}
+#dbvat .empty{padding:40px;text-align:center;color:#5c6b78}
+#dbvat dialog{border:1px solid #9aa7b3;border-radius:6px;padding:20px;width:min(480px,92vw)}
+#dbvat dialog::backdrop{background:rgba(20,30,40,.45)}
+#dbvat dialog h2{font-size:17px;margin:0 0 8px}
+#dbvat dialog p{margin:0 0 12px;white-space:pre-line}
+#dbvat dialog textarea{width:100%;font:inherit;padding:8px;border:1px solid #9aa7b3;border-radius:4px;margin-top:4px}
+#dbvat dialog .bar{justify-content:flex-end;margin:14px 0 0}
+</style>
+<div id="dbvat">
+  <div class="bar">
+    <button type="button" data-state="OUVERTE" aria-pressed="true">À traiter</button>
+    <button type="button" data-state="IGNOREE" aria-pressed="false">Ignorées</button>
+    <span class="grow"></span>
+    <button type="button" id="dv-reload">Actualiser</button>
+    <button type="button" id="dv-export">Exporter vers Excel</button>
+    <button type="button" id="dv-audit">Relancer l'audit</button>
+  </div>
+  <div id="dv-note" class="note" role="status" hidden></div>
+  <div class="bar">
+    <input type="search" id="dv-q" placeholder="N°, client, pays, incoterm…" aria-label="Rechercher">
+    <select id="dv-type" aria-label="Type"><option value="">SO et factures</option><option value="salesorder">SO</option><option value="invoice">Factures</option></select>
+    <select id="dv-sub" aria-label="Filiale"><option value="">Toutes les filiales</option></select>
+    <span id="dv-count" class="muted"></span>
+    <span class="grow"></span>
+    <button type="button" id="dv-bulk-ignore">Ignorer</button>
+    <button type="button" id="dv-bulk-fix" class="main">Corriger</button>
+  </div>
+  <div class="scroll"><table>
+    <thead><tr><th><input type="checkbox" id="dv-all" aria-label="Tout sélectionner"></th><th>Date</th><th>Transaction</th><th>Client</th><th>Filiale</th><th>Pays de livraison</th><th>Incoterm</th><th>Client exonéré</th><th>Incohérence</th><th>Actions</th></tr></thead>
+    <tbody id="dv-body"></tbody></table>
+    <div id="dv-empty" class="empty">Chargement…</div>
+  </div>
+  <dialog id="dv-dlg" aria-labelledby="dv-dlg-t">
+    <h2 id="dv-dlg-t"></h2><p id="dv-dlg-p"></p>
+    <label id="dv-dlg-l">Motif (facultatif)<textarea id="dv-dlg-c" rows="3" maxlength="1000"></textarea></label>
+    <div class="bar"><button type="button" id="dv-no">Annuler</button><button type="button" id="dv-yes" class="main"></button></div>
+  </dialog>
+</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById('dv-' + id); };
+  var state = 'OUVERTE', rows = [], picked = new Set(), messages = {}, seq = 0;
+  var PARALLEL = 3, queue = [], pending = {}, active = 0, stats = { done: 0, failed: 0 };
+  var KIND = { salesorder: 'SO', invoice: 'Facture' };
+
+  function call(body) {
+    return fetch(window.location.href, {
+      method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    }).then(function (r) { return r.text(); }).then(function (t) {
+      try { return JSON.parse(t); } catch (e) { throw new Error('Réponse inattendue de NetSuite. Rechargez la page (session expirée ?).'); }
+    });
+  }
+  function note(text, ok) { $('note').hidden = !text; $('note').textContent = text || ''; $('note').className = 'note' + (ok ? ' ok' : ''); }
+  function el(tag, text, cls) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
+  function btn(text, fn, cls) { var b = el('button', text, cls); b.type = 'button'; b.onclick = fn; return b; }
+  function plural(n, w) { return n + ' ' + w + (n > 1 ? 's' : ''); }
+
+  function visible() {
+    var q = $('q').value.trim().toLowerCase(), t = $('type').value, s = $('sub').value;
+    return rows.filter(function (r) {
+      return (!t || r.type === t) && (!s || r.subsidiary === s)
+        && (!q || [r.number, r.customer, r.country, r.incoterm, r.detail, r.comment].join(' ').toLowerCase().indexOf(q) >= 0);
+    });
+  }
+  function selection() { return visible().filter(function (r) { return picked.has(r.id) && !pending[r.id]; }); }
+
+  // "Ligne 1 : attendu X (règle #3), présent Y" -> éléments exploitables
+  function parse(detail) {
+    var out = { code: '', exempt: null, diffs: [], other: [] };
+    String(detail || '').split(/\r?\n/).filter(Boolean).forEach(function (t, i) {
+      var h = i === 0 && t.match(/^Livraison (\S+), client (non )?exonéré/);
+      if (h) { out.code = h[1]; out.exempt = !h[2]; return; }
+      var m = t.match(/^(?:Ligne (\d+)|(Port|Manutention)) : attendu (.+?)(?: \(règle #(\d+)\))?, présent (.+)$/);
+      if (m) out.diffs.push({ line: m[1] ? Number(m[1]) : m[2], want: m[3], rule: m[4] || '', have: m[5] }); else out.other.push(t);
+    });
+    return out;
+  }
+  function ranges(list) {
+    var nums = list.filter(function (x) { return typeof x === 'number'; }), txt = [], i = 0;
+    while (i < nums.length) { var j = i; while (nums[j + 1] === nums[j] + 1) j++; txt.push(j > i + 1 ? nums[i] + ' à ' + nums[j] : nums.slice(i, j + 1).join(', ')); i = j + 1; }
+    return txt.concat(list.filter(function (x) { return typeof x !== 'number'; })).join(', ');
+  }
+  function country(r, p) { // le code est celui utilisé par le contrôle
+    if (!p.code || p.code === '?') return r.country || 'Non renseigné';
+    return r.country && r.country !== p.code ? r.country + ' (' + p.code + ')' : p.code;
+  }
+  function yesNo(v) { return v === null ? '' : v ? 'Oui' : 'Non'; }
+  function incoterm(r) { return r.incoterm === '?' ? 'Non lisible' : r.incoterm || 'Non renseigné'; }
+  function detailCell(r, p) {
+    var td = el('td', '', 'detail'), groups = {};
+    if (p.diffs.length) {
+      p.diffs.forEach(function (d) { var k = d.have + '|' + d.want; (groups[k] = groups[k] || { have: d.have, want: d.want, rule: '', lines: [] }).lines.push(d.line); if (d.rule) groups[k].rule = d.rule; });
+      var t = el('table', '', 'diff'), h = el('tr');
+      ['Lignes', 'Présent', 'Attendu', 'Règle'].forEach(function (x) { h.appendChild(el('th', x)); }); t.appendChild(h);
+      Object.keys(groups).forEach(function (k) {
+        var g = groups[k], tr = el('tr');
+        tr.appendChild(el('td', ranges(g.lines))); tr.appendChild(el('td', g.have)); tr.appendChild(el('td', g.want, 'want')); tr.appendChild(el('td', g.rule && '#' + g.rule)); t.appendChild(tr);
+      });
+      td.appendChild(t);
+    }
+    if (p.other.length) td.appendChild(el('div', p.other.join('\n'), 'raw'));
+    return td;
+  }
+  function shortSub(s) { return String(s || '').split(' : ').pop(); }
+
+  function render() {
+    var list = visible(), body = $('body'), open = state === 'OUVERTE';
+    body.textContent = '';
+    list.forEach(function (r) {
+      var tr = el('tr', '', pending[r.id] ? 'wait' : ''), td = el('td'), c = el('input');
+      c.type = 'checkbox'; c.checked = picked.has(r.id); c.disabled = !!pending[r.id]; c.setAttribute('aria-label', 'Sélectionner ' + r.number);
+      c.onchange = function () { if (c.checked) picked.add(r.id); else picked.delete(r.id); bar(); };
+      td.appendChild(c); tr.appendChild(td);
+      tr.appendChild(el('td', r.date));
+      td = el('td'); var a = el('a', (KIND[r.type] || r.type) + ' ' + r.number); a.href = r.url; a.target = '_blank'; a.rel = 'noopener'; td.appendChild(a); tr.appendChild(td);
+      tr.appendChild(el('td', r.customer)); var su = el('td', shortSub(r.subsidiary)); su.title = r.subsidiary; tr.appendChild(su);
+      var p = parse(r.detail);
+      tr.appendChild(el('td', country(r, p))); tr.appendChild(el('td', incoterm(r), r.incoterm && r.incoterm !== '?' ? '' : 'muted')); tr.appendChild(el('td', yesNo(p.exempt)));
+      td = detailCell(r, p);
+      if (!open) td.appendChild(el('div', 'Ignorée par ' + r.user + (r.comment ? '\nMotif : ' + r.comment : ''), 'muted raw'));
+      if (messages[r.id]) td.appendChild(el('div', messages[r.id], 'msg'));
+      tr.appendChild(td);
+      td = el('td', '', 'acts');
+      if (pending[r.id]) td.appendChild(el('span', pending[r.id], 'state'));
+      else if (open) {
+        if (r.canFix) td.appendChild(btn('Corriger', function () { askFix([r]); }, 'main'));
+        td.appendChild(btn('Ignorer', function () { askIgnore([r]); }));
+      } else td.appendChild(btn('Réactiver', function () { run([r], 'reopen'); }));
+      tr.appendChild(td); body.appendChild(tr);
+    });
+    $('empty').hidden = list.length > 0;
+    $('empty').textContent = rows.length ? 'Aucune alerte ne correspond aux filtres.' : open ? 'Aucune incohérence à traiter.' : 'Aucune alerte ignorée.';
+    bar();
+  }
+  function bar() {
+    var sel = selection(), list = visible(), fix = sel.filter(function (r) { return r.canFix; }), open = state === 'OUVERTE';
+    $('count').textContent = plural(list.length, 'alerte') + (sel.length ? ', ' + plural(sel.length, 'sélectionnée') : '');
+    $('bulk-fix').hidden = !open;
+    $('bulk-fix').textContent = 'Corriger' + (fix.length ? ' (' + fix.length + ')' : '');
+    $('bulk-fix').disabled = !fix.length;
+    $('bulk-ignore').textContent = (open ? 'Ignorer' : 'Réactiver') + (sel.length ? ' (' + sel.length + ')' : '');
+    $('bulk-ignore').disabled = !sel.length;
+    var free = list.filter(function (r) { return !pending[r.id]; }).length;
+    $('all').checked = free > 0 && sel.length === free;
+    $('export').disabled = !list.length;
+  }
+
+  function dialog(title, text, yes, withComment) {
+    return new Promise(function (done) {
+      var d = $('dlg'), ok = false;
+      $('dlg-t').textContent = title; $('dlg-p').textContent = text; $('yes').textContent = yes;
+      $('dlg-l').hidden = !withComment; $('dlg-c').value = '';
+      $('yes').onclick = function () { ok = true; d.close(); };
+      $('no').onclick = function () { d.close(); };
+      d.onclose = function () { done(ok ? { comment: $('dlg-c').value.trim() } : null); };
+      d.showModal();
+    });
+  }
+  function askFix(list) {
+    var inv = list.filter(function (r) { return r.type === 'invoice'; }).length;
+    var text = 'Les tax codes attendus par la matrice seront appliqués et la TVA recalculée.';
+    if (inv) text += '\n\nAttention : ' + plural(inv, 'facture') + ' dans la sélection. Le montant et les écritures comptables changeront. Ne corrigez pas une facture déjà envoyée au client : faites un avoir.';
+    dialog('Corriger ' + plural(list.length, 'transaction') + ' ?', text, 'Corriger').then(function (a) { if (a) run(list, 'correct'); });
+  }
+  function askIgnore(list) {
+    dialog('Ignorer ' + plural(list.length, 'alerte') + ' ?', 'La transaction garde ses tax codes. L\'alerte reviendra seulement si l\'écart change.', 'Ignorer', true)
+      .then(function (a) { if (a) run(list, 'ignore', a.comment); });
+  }
+
+  // File d'attente : une requête par transaction (chacune a son propre quota NetSuite), 3 à la fois.
+  // Le reste de la page reste utilisable pendant le traitement.
+  function run(list, action, comment) {
+    if (!queue.length && !active) stats = { done: 0, failed: 0 };
+    list.forEach(function (r) {
+      if (pending[r.id]) return;
+      pending[r.id] = 'En attente…'; picked.delete(r.id); delete messages[r.id];
+      queue.push({ id: r.id, type: r.type, action: action, comment: comment });
+    });
+    pump();
+  }
+  function pump() {
+    while (active < PARALLEL && queue.length) start(queue.shift());
+    progress(); render();
+  }
+  function start(job) {
+    active++; pending[job.id] = job.action === 'correct' ? 'Correction…' : 'Traitement…';
+    call({ action: job.action, id: job.id, type: job.type, comment: job.comment }).catch(function (e) { return { done: false, message: e.message }; }).then(function (o) {
+      active--; delete pending[job.id];
+      if (o.done) { stats.done++; rows = rows.filter(function (x) { return x.id !== job.id; }); picked.delete(job.id); }
+      else { stats.failed++; messages[job.id] = o.message; }
+      pump();
+    });
+  }
+  function progress() {
+    var left = queue.length + active, t = stats.done + (stats.done > 1 ? ' transactions traitées' : ' transaction traitée');
+    if (stats.failed) t += ', ' + stats.failed + ' en échec (voir le détail sur la ligne)';
+    note(t + (left ? ', ' + left + ' en cours ou en attente. Vous pouvez continuer.' : '.'), !stats.failed);
+  }
+
+  // ---- Export Excel (.xlsx) construit dans le navigateur, sans bibliothèque externe
+  function crc32(b) { var c = -1; for (var i = 0; i < b.length; i++) { c ^= b[i]; for (var k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1)); } return (c ^ -1) >>> 0; }
+  function zip(files) {
+    var enc = new TextEncoder(), parts = [], dir = [], pos = 0, size = 0;
+    function head(sig, n) { var v = new DataView(new ArrayBuffer(n)); v.setUint32(0, sig, true); return v; }
+    files.forEach(function (f) {
+      var name = enc.encode(f[0]), data = enc.encode(f[1]), crc = crc32(data), h = head(0x04034b50, 30), d = head(0x02014b50, 46);
+      [[h, 4], [d, 6]].forEach(function (x) {
+        var v = x[0], o = x[1];
+        v.setUint16(o, 20, true); v.setUint16(o + 2, 0x0800, true); v.setUint16(o + 8, 0x21, true); v.setUint32(o + 10, crc, true);
+        v.setUint32(o + 14, data.length, true); v.setUint32(o + 18, data.length, true); v.setUint16(o + 22, name.length, true);
+      });
+      d.setUint16(4, 20, true); d.setUint32(42, pos, true);
+      parts.push(h, name, data); pos += 30 + name.length + data.length; dir.push(d, name); size += 46 + name.length;
+    });
+    var e = head(0x06054b50, 22); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, pos, true);
+    return new Blob(parts.concat(dir, [e]), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+  function exportXlsx() {
+    var ignored = state === 'IGNOREE';
+    var cols = [['Date', 12], ['Type', 10], ['N°', 16], ['Client', 48], ['Filiale', 28], ['Pays de livraison', 24], ['Incoterm', 18], ['Client exonéré', 14], ['Ligne', 9], ['Tax code présent', 34], ['Tax code attendu', 28], ['Règle', 8], ['Statut', 20], ['Remarque', 60], ['ID interne', 12]];
+    if (ignored) cols.push(['Ignorée par', 34], ['Motif', 40]);
+    var data = [];
+    visible().forEach(function (r) {
+      var p = parse(r.detail);
+      var date = r.isoDate ? { d: Date.parse(r.isoDate + 'T00:00:00Z') / 864e5 + 25569 } : r.date;
+      function add(line, have, want, rule, remark) {
+        var row = [date, KIND[r.type] || r.type, r.number, r.customer, shortSub(r.subsidiary), country(r, p), incoterm(r), yesNo(p.exempt), line, have, want, rule ? Number(rule) : '', r.status, remark, Number(r.id)];
+        if (ignored) row.push(r.user, r.comment);
+        data.push(row);
+      }
+      p.diffs.forEach(function (d) { add(d.line, d.have, d.want, d.rule, ''); });
+      p.other.forEach(function (t) { var m = t.match(/^Ligne (\d+) : (.*)$/); add(m ? Number(m[1]) : '', '', '', '', m ? m[2] : t); });
+    });
+    function esc(s) { return String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    function col(i) { return i < 26 ? String.fromCharCode(65 + i) : 'A' + String.fromCharCode(39 + i); }
+    function cell(v, i, n, s) {
+      var ref = ' r="' + col(i) + n + '"';
+      if (v && typeof v === 'object') return '<c' + ref + ' s="2"><v>' + v.d + '</v></c>';
+      if (typeof v === 'number') return '<c' + ref + '><v>' + v + '</v></c>';
+      return v === '' || v == null ? '' : '<c' + ref + ' t="inlineStr"' + (s ? ' s="1"' : '') + '><is><t xml:space="preserve">' + esc(v) + '</t></is></c>';
+    }
+    var X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', M = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', P = 'http://schemas.openxmlformats.org/package/2006/', T = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
+    var last = col(cols.length - 1) + (data.length + 1);
+    var sheet = X + '<worksheet xmlns="' + M + '"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'
+      + cols.map(function (c, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + c[1] + '" customWidth="1"/>'; }).join('') + '</cols><sheetData><row r="1">'
+      + cols.map(function (c, i) { return cell(c[0], i, 1, true); }).join('') + '</row>'
+      + data.map(function (row, n) { return '<row r="' + (n + 2) + '">' + row.map(function (v, i) { return cell(v, i, n + 2); }).join('') + '</row>'; }).join('')
+      + '</sheetData><autoFilter ref="A1:' + last + '"/></worksheet>';
+    var blob = zip([
+      ['[Content_Types].xml', X + '<Types xmlns="' + P + 'content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="' + T + 'sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="' + T + 'worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="' + T + 'styles+xml"/></Types>'],
+      ['_rels/.rels', X + '<Relationships xmlns="' + P + 'relationships"><Relationship Id="rId1" Type="' + R + '/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ['xl/workbook.xml', X + '<workbook xmlns="' + M + '" xmlns:r="' + R + '"><sheets><sheet name="Alertes TVA" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+      ['xl/_rels/workbook.xml.rels', X + '<Relationships xmlns="' + P + 'relationships"><Relationship Id="rId1" Type="' + R + '/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="' + R + '/styles" Target="styles.xml"/></Relationships>'],
+      ['xl/styles.xml', X + '<styleSheet xmlns="' + M + '"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>'],
+      ['xl/worksheets/sheet1.xml', sheet]
+    ]);
+    var a = document.createElement('a'), now = new Date(), two = function (x) { return ('0' + x).slice(-2); };
+    a.href = URL.createObjectURL(blob);
+    a.download = 'Alertes TVA ' + (ignored ? 'ignorées ' : '') + now.getFullYear() + '-' + two(now.getMonth() + 1) + '-' + two(now.getDate()) + '.xlsx';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+  }
+
+  function load() {
+    var me = ++seq; rows = []; picked.clear(); messages = {}; note(''); render(); $('empty').textContent = 'Chargement…';
+    call({ action: 'list', state: state }).then(function (d) {
+      if (me !== seq) return;
+      if (d.error) throw new Error(d.message);
+      rows = d.rows;
+      var keep = $('sub').value, subs = Array.from(new Set(rows.map(function (r) { return r.subsidiary; }))).sort();
+      while ($('sub').options.length > 1) $('sub').remove(1);
+      subs.forEach(function (s) { $('sub').add(new Option(shortSub(s), s)); });
+      $('sub').value = subs.indexOf(keep) >= 0 ? keep : '';
+      var warn = [];
+      if (d.truncated) warn.push('Seules les 1 000 alertes les plus récentes sont affichées.');
+      if (d.closed) warn.push(d.closed > 1 ? d.closed + ' factures de périodes clôturées sont masquées.' : '1 facture de période clôturée est masquée.');
+      if (d.unknownCountries.length) warn.push('Pays de la matrice non reconnus, donc non contrôlés : ' + d.unknownCountries.join(', '));
+      note(warn.join('\n')); render();
+    }).catch(function (e) { if (me === seq) { $('empty').textContent = 'Chargement impossible.'; note(e.message); } });
+  }
+
+  document.querySelectorAll('#dbvat [data-state]').forEach(function (b) {
+    b.onclick = function () {
+      state = b.dataset.state;
+      document.querySelectorAll('#dbvat [data-state]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      load();
+    };
+  });
+  ['q', 'type', 'sub'].forEach(function (i) { $(i).oninput = render; });
+  $('q').onkeydown = function (e) { if (e.key === 'Enter') e.preventDefault(); };
+  $('all').onchange = function () { var on = $('all').checked; visible().forEach(function (r) { if (on && !pending[r.id]) picked.add(r.id); else picked.delete(r.id); }); render(); };
+  $('bulk-fix').onclick = function () { askFix(selection().filter(function (r) { return r.canFix; })); };
+  $('bulk-ignore').onclick = function () { if (state === 'OUVERTE') askIgnore(selection()); else run(selection(), 'reopen'); };
+  $('reload').onclick = load;
+  $('export').onclick = exportXlsx;
+  window.addEventListener('beforeunload', function (e) { if (queue.length || active) { e.preventDefault(); e.returnValue = ''; } });
+  $('audit').onclick = function () {
+    $('audit').disabled = true;
+    call({ action: 'audit' }).catch(function (e) { return { message: e.message }; }).then(function (o) { note(o.message, o.done); $('audit').disabled = false; });
+  };
+  load();
+})();
+</script>
