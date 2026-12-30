@@ -1,0 +1,13 @@
+<entitycustomfield scriptid="custentity_db_vat_exempt">
+    <accesslevel>2</accesslevel>
+    <applyformatting>F</applyformatting>
+    <defaultchecked>F</defaultchecked>
+    <displaytype>NORMAL</displaytype>
+    <fieldtype>CHECKBOX</fieldtype>
+    <help>Client exonéré : seules les règles de la VAT Matrix cochées Exonération de TVA s'appliquent.</help>
+    <ismandatory>F</ismandatory>
+    <label>Exonération de TVA</label>
+    <searchlevel>2</searchlevel>
+    <storevalue>T</storevalue>
+    <appliestocustomer>T</appliestocustomer>
+</entitycustomfield>

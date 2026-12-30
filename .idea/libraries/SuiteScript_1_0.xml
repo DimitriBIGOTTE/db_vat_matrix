@@ -1,0 +1,11 @@
+<component name="libraryTable">
+  <library name="SuiteScript 1.0">
+    <CLASSES>
+      <root url="jar://$APPLICATION_PLUGINS_DIR$/com.netsuite.ide.webstorm.app/lib/com.netsuite.ide.webstorm.app-2026.2.0.jar!/library/SuiteScript_1_0" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES>
+      <root url="jar://$APPLICATION_PLUGINS_DIR$/com.netsuite.ide.webstorm.app/lib/com.netsuite.ide.webstorm.app-2026.2.0.jar!/library/SuiteScript_1_0" />
+    </SOURCES>
+  </library>
+</component>

@@ -1,0 +1,8 @@
+<deploy>
+    <files>
+        <path>~/FileCabinet/SuiteScripts/db_vat_matrix/*</path>
+    </files>
+    <objects>
+        <path>~/Objects/*</path>
+    </objects>
+</deploy>

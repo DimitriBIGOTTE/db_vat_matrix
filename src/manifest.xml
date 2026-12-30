@@ -1,0 +1,13 @@
+<manifest projecttype="ACCOUNTCUSTOMIZATION">
+    <projectname>db-vat-matrix</projectname>
+    <frameworkversion>1.0</frameworkversion>
+    <dependencies>
+        <features>
+            <feature required="true">CUSTOMRECORDS</feature>
+            <feature required="true">SERVERSIDESCRIPTING</feature>
+        </features>
+        <objects>
+            <object>customrecord_cseg_ship_to_cntry</object>
+        </objects>
+    </dependencies>
+</manifest>

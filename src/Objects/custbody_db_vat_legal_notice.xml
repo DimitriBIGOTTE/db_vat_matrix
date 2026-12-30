@@ -1,0 +1,12 @@
+<transactionbodycustomfield scriptid="custbody_db_vat_legal_notice">
+    <accesslevel>2</accesslevel>
+    <applyformatting>F</applyformatting>
+    <displaytype>STATICTEXT</displaytype>
+    <fieldtype>CLOBTEXT</fieldtype>
+    <help>Mention légale de la règle appliquée.</help>
+    <ismandatory>F</ismandatory>
+    <label>VAT - Mention légale</label>
+    <searchlevel>2</searchlevel>
+    <storevalue>T</storevalue>
+    <bodysale>T</bodysale>
+</transactionbodycustomfield>

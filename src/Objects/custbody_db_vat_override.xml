@@ -1,0 +1,13 @@
+<transactionbodycustomfield scriptid="custbody_db_vat_override">
+    <accesslevel>2</accesslevel>
+    <applyformatting>F</applyformatting>
+    <defaultchecked>F</defaultchecked>
+    <displaytype>NORMAL</displaytype>
+    <fieldtype>CHECKBOX</fieldtype>
+    <help>Cocher pour conserver les tax codes saisis à la main : la VAT Matrix est ignorée.</help>
+    <ismandatory>F</ismandatory>
+    <label>VAT - Dérogation matrice</label>
+    <searchlevel>2</searchlevel>
+    <storevalue>T</storevalue>
+    <bodysale>T</bodysale>
+</transactionbodycustomfield>

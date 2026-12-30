@@ -1,0 +1,12 @@
+<transactionbodycustomfield scriptid="custbody_db_vat_detail">
+    <accesslevel>2</accesslevel>
+    <applyformatting>F</applyformatting>
+    <displaytype>STATICTEXT</displaytype>
+    <fieldtype>CLOBTEXT</fieldtype>
+    <help>Détail du dernier contrôle avec la VAT Matrix.</help>
+    <ismandatory>F</ismandatory>
+    <label>VAT - Détail contrôle</label>
+    <searchlevel>2</searchlevel>
+    <storevalue>T</storevalue>
+    <bodysale>T</bodysale>
+</transactionbodycustomfield>
