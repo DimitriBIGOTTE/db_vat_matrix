@@ -24,7 +24,7 @@
             <runasrole>ADMINISTRATOR</runasrole>
             <status>NOTSCHEDULED</status>
             <title>DB|MR|VAT Matrix Audit</title>
-            <custscript_db_vat_audit_days>90</custscript_db_vat_audit_days>
+            <custscript_db_vat_audit_days>30</custscript_db_vat_audit_days>
         </scriptdeployment>
     </scriptdeployments>
 </mapreducescript>
